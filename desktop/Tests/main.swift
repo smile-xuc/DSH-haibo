@@ -79,6 +79,60 @@ check(bundledLaunch?.arguments == ["--expose-internals", bundledEntry.path, "web
       "bundled runtime should launch the DSH web CLI through Electron")
 check(bundledLaunch?.environment["ELECTRON_RUN_AS_NODE"] == "1", "bundled runtime should enable Electron's Node mode")
 
+// --- Node engine compatibility selection tests ---
+check(satisfiesNodeRange(SemVer(22, 20, 0), range: ">=24.9.0") == false, "Node 22.20.0 must not satisfy >=24.9.0")
+check(satisfiesNodeRange(SemVer(24, 9, 0), range: ">=24.9.0") == true, "Node 24.9.0 must satisfy >=24.9.0")
+check(satisfiesNodeRange(SemVer(26, 14, 0), range: ">=24.9.0") == true, "Node 26.14.0 must satisfy >=24.9.0")
+check(satisfiesNodeRange(SemVer(24, 23, 0), range: "^24.22.3 || >=26.13.1") == true, "Node 24.23.0 must satisfy ^24.22.3 || >=26.13.1")
+check(satisfiesNodeRange(SemVer(26, 14, 0), range: "^24.22.3 || >=26.13.1") == true, "Node 26.14.0 must satisfy ^24.22.3 || >=26.13.1")
+check(satisfiesNodeRange(SemVer(25, 1, 0), range: "^24.22.3 || >=26.13.1") == false, "Node 25.1.0 must not satisfy ^24.22.3 || >=26.13.1")
+
+let compatRoot = try fixtureRoot()
+defer { try? fileManager.removeItem(at: compatRoot) }
+let compatResources = compatRoot.appendingPathComponent("Contents/Resources", isDirectory: true)
+let compatBundle = compatRoot.appendingPathComponent("DeepSeek Harness.app", isDirectory: true)
+let compatSupport = compatRoot.appendingPathComponent("support", isDirectory: true)
+let oldBundledNode = compatResources.appendingPathComponent("resources/node/bin/node")
+let fallbackNode = compatRoot.appendingPathComponent("homebrew/bin/node")
+let compatDshDir = compatSupport.appendingPathComponent("runtime/node_modules/@deepseek-ai/dsh", isDirectory: true)
+let compatEntry = compatDshDir.appendingPathComponent("lib/bin.js")
+try makeFile(oldBundledNode, executable: true)
+try makeFile(fallbackNode, executable: true)
+try makeFile(compatEntry)
+try Data("{\"engines\":{\"node\":\">=24.9.0\"}}".utf8).write(to: compatDshDir.appendingPathComponent("package.json"))
+
+let upgradedLaunch = resolveRuntimeLaunch(
+    resourcesURL: compatResources,
+    bundleURL: compatBundle,
+    applicationSupportURL: compatSupport,
+    electronExecutableName: "DeepSeek Harness",
+    fallbackNodeURLs: [fallbackNode],
+    versionProbe: { url in
+        if url == oldBundledNode { return SemVer(22, 20, 0) }
+        if url == fallbackNode { return SemVer(26, 14, 0) }
+        return nil
+    }
+)
+check(upgradedLaunch?.executableURL == fallbackNode,
+      "launcher should select compatible fallback Node when bundled Node is older than runtime engines.node")
+check(upgradedLaunch?.pathEntries.first == fallbackNode.deletingLastPathComponent().path,
+      "launcher should put selected fallback Node bin directory first in PATH")
+
+let compatibleBundledLaunch = resolveRuntimeLaunch(
+    resourcesURL: compatResources,
+    bundleURL: compatBundle,
+    applicationSupportURL: compatSupport,
+    electronExecutableName: "DeepSeek Harness",
+    fallbackNodeURLs: [fallbackNode],
+    versionProbe: { url in
+        if url == oldBundledNode { return SemVer(24, 23, 0) }
+        if url == fallbackNode { return SemVer(26, 14, 0) }
+        return nil
+    }
+)
+check(compatibleBundledLaunch?.executableURL == oldBundledNode,
+      "launcher should keep bundled Node when it already satisfies runtime engines.node")
+
 // --- Parent-death watchdog & stale runtime reaper tests ---
 let lifecycleSupport = try fixtureRoot()
 defer { try? fileManager.removeItem(at: lifecycleSupport) }
@@ -92,15 +146,16 @@ let nodeCandidates = [
     "/usr/local/bin/node",
 ]
 if let nodePath = nodeCandidates.first(where: { fileManager.isExecutableFile(atPath: $0) }) {
-    // 1. Verify env and execArgv scrubbing inside guarded runtime
+    // 1. Verify env and execArgv scrubbing inside guarded runtime (script file, so execArgv only has --require <watchdog>)
+    let probeScript = lifecycleSupport.appendingPathComponent("probe.cjs")
+    try Data("console.log(JSON.stringify({ envSet: Boolean(process.env.DSH_NATIVE_LAUNCHER_PID), hasArg: process.execArgv.some(a => a.endsWith('parent-watchdog.cjs')), execArgvLen: process.execArgv.length })); process.exit(0);\n".utf8).write(to: probeScript)
     let probePipe = Pipe()
     let probeStdin = Pipe()
     let probe = Process()
     probe.executableURL = URL(fileURLWithPath: nodePath)
     probe.arguments = [
         "--require", watchdogURL.path,
-        "-e",
-        "console.log(JSON.stringify({ envSet: Boolean(process.env.DSH_NATIVE_LAUNCHER_PID), hasArg: process.execArgv.some(a => a.endsWith('parent-watchdog.cjs')) })); process.exit(0);",
+        probeScript.path,
     ]
     var probeEnv = ProcessInfo.processInfo.environment
     probeEnv["DSH_NATIVE_LAUNCHER_PID"] = String(ProcessInfo.processInfo.processIdentifier)
@@ -112,7 +167,8 @@ if let nodePath = nodeCandidates.first(where: { fileManager.isExecutableFile(atP
     let probeOut = String(decoding: probePipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
         .trimmingCharacters(in: .whitespacesAndNewlines)
     try? probeStdin.fileHandleForWriting.close()
-    check(probeOut == "{\"envSet\":false,\"hasArg\":false}", "watchdog should scrub DSH_NATIVE_LAUNCHER_PID and execArgv: got \(probeOut)")
+    check(probe.terminationStatus == 0 && probeOut == "{\"envSet\":false,\"hasArg\":false,\"execArgvLen\":0}",
+          "watchdog should scrub DSH_NATIVE_LAUNCHER_PID and execArgv when running a script file: status=\(probe.terminationStatus) out=\(probeOut)")
 
     // 2. Verify child runtime exits automatically when its parent launcher dies via SIGKILL
     let pidFile = lifecycleSupport.appendingPathComponent("child.pid")
@@ -209,6 +265,6 @@ if let nodePath = nodeCandidates.first(where: { fileManager.isExecutableFile(atP
           "reaper should remove runtime.pid after cleanup")
 }
 
-let totalChecks = urlCases.count + 14
+let totalChecks = urlCases.count + 23
 print("\(totalChecks - failures)/\(totalChecks) launcher tests passed")
 exit(failures == 0 ? 0 : 1)

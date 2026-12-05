@@ -1,29 +1,34 @@
 #!/usr/bin/env node
 /**
- * sync.mjs — synchronizes the 4 baoyu-design plugins from upstream npm registry
- * into integrations/baoyu-design/, keeping the vendored copy in git up-to-date.
+ * sync.mjs — tracks the upstream Open Artifacts DSH plugin (`dsh-open-artifacts`,
+ * formerly the 4 `baoyu-design` `dsh-claude-*` plugins) from the npm registry,
+ * records its release metadata in `integrations/baoyu-design/upstream.json`,
+ * and installs/migrates it into a local DSH profile on `--install`.
  *
  * Usage:
- *   node integrations/baoyu-design/sync.mjs           # sync remote packages to local repo
- *   node integrations/baoyu-design/sync.mjs --check   # check for updates only
- *   node integrations/baoyu-design/sync.mjs --install # sync and install into DSH web profile
+ *   node integrations/baoyu-design/sync.mjs           # sync upstream metadata to upstream.json
+ *   node integrations/baoyu-design/sync.mjs --check   # exit 2 if a newer version exists, 0 otherwise
+ *   node integrations/baoyu-design/sync.mjs --install # sync metadata and install/migrate into DSH profile
  */
 
-import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { spawnSync } from 'node:child_process';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, '../..');
-const BAOYU_DIR = __dirname;
+const MANIFEST_PATH = join(__dirname, 'upstream.json');
 
-export const PACKAGES = [
+export const PACKAGE = 'dsh-open-artifacts';
+export const LEGACY_PACKAGES = [
   'dsh-claude-slides',
   'dsh-claude-design',
   'dsh-claude-design-system',
   'dsh-claude-dashboard',
+  'dsh-claude-data',
+  'dsh-open-artifact',
 ];
 
 const REGISTRIES = [
@@ -32,93 +37,107 @@ const REGISTRIES = [
 ];
 
 async function fetchMetadata(pkgName) {
+  let lastErr = null;
   for (const registry of REGISTRIES) {
     try {
       const url = `${registry}/${pkgName}`;
-      const res = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(8000) });
+      const res = await fetch(url, {
+        headers: { Accept: 'application/json' },
+        signal: AbortSignal.timeout(10000),
+      });
       if (res.ok) {
         return await res.json();
       }
-    } catch (_) {}
+      lastErr = new Error(`HTTP ${res.status} from ${registry}`);
+    } catch (err) {
+      lastErr = err;
+    }
   }
-  throw new Error(`Failed to fetch metadata for ${pkgName} from all registries`);
+  throw new Error(`Failed to fetch metadata for ${pkgName}: ${lastErr?.message || lastErr}`);
 }
 
-function getLocalVersion(pkgName) {
-  const pkgJsonPath = join(BAOYU_DIR, pkgName, 'package.json');
-  if (!existsSync(pkgJsonPath)) return null;
+function readLocalManifest() {
+  if (!existsSync(MANIFEST_PATH)) return null;
   try {
-    const pkg = JSON.parse(readFileSync(pkgJsonPath, 'utf8'));
-    return pkg.version || null;
+    return JSON.parse(readFileSync(MANIFEST_PATH, 'utf8'));
   } catch {
     return null;
   }
 }
 
-export function applyIframeCompatibilityPatch(targetDir) {
-  const skillsDir = join(targetDir, 'skills');
-  if (!existsSync(skillsDir)) return;
-  for (const s of readdirSync(skillsDir)) {
-    // 1. Patch server.mjs bootScript to shadow window.parent
-    const serverMjs = join(skillsDir, s, 'scripts', 'server.mjs');
-    if (existsSync(serverMjs)) {
-      let content = readFileSync(serverMjs, 'utf8');
-      const bootTarget = 'let js = `${SECURE_CONTEXT_SHIM}window.__baoyuShare=${script(share)};`;';
-      const bootReplacement = 'let js = `${SECURE_CONTEXT_SHIM}try{if(window.parent!==window)Object.defineProperty(window,"parent",{value:window,configurable:true,writable:true});}catch(e){}window.__baoyuShare=${script(share)};`;';
-      if (content.includes(bootTarget)) {
-        content = content.replace(bootTarget, bootReplacement);
-        writeFileSync(serverMjs, content, 'utf8');
-      }
-    }
+function buildManifest(meta, latestVer) {
+  const verData = meta.versions?.[latestVer] || {};
+  return {
+    package: PACKAGE,
+    version: latestVer,
+    publishedAt: meta.time?.[latestVer] || null,
+    description: verData.description || meta.description || null,
+    homepage: verData.homepage || meta.homepage || 'https://github.com/openartifactsai/open-artifacts#readme',
+    repository: verData.repository?.url || 'git+https://github.com/openartifactsai/open-artifacts.git',
+    engines: verData.engines || null,
+    dist: {
+      tarball: verData.dist?.tarball || null,
+      shasum: verData.dist?.shasum || null,
+      integrity: verData.dist?.integrity || null,
+    },
+    replaces: LEGACY_PACKAGES,
+  };
+}
 
-    // 2. Patch editor asset bundles to treat localhost/127.0.0.1 as local standalone
-    const assetsDir = join(skillsDir, s, 'scripts', 'editor', 'assets');
-    if (existsSync(assetsDir)) {
-      for (const f of readdirSync(assetsDir)) {
-        if (f.startsWith('index-') && f.endsWith('.js')) {
-          const assetPath = join(assetsDir, f);
-          let content = readFileSync(assetPath, 'utf8');
-          const parentCheckRegex = /return\s+e\.parent\s*===\s*e\s*\?\s*null\s*:\s*\{post:/g;
-          if (parentCheckRegex.test(content)) {
-            content = content.replace(parentCheckRegex, 'return(e.parent===e||e.location.hostname==="127.0.0.1"||e.location.hostname==="localhost")?null:{post:');
-            writeFileSync(assetPath, content, 'utf8');
-          }
-        }
-      }
-    }
+function syncProfileBundles(profileDir) {
+  const pkgPath = join(profileDir, 'package.json');
+  if (!existsSync(pkgPath)) return;
+  const pkg = JSON.parse(readFileSync(pkgPath, 'utf8'));
+  const bundles = pkg?.dsh?.profile?.bundles;
+  if (!Array.isArray(bundles)) return;
+
+  const legacySet = new Set(LEGACY_PACKAGES);
+  const filtered = bundles.filter((b) => !legacySet.has(b));
+  if (!filtered.includes(PACKAGE)) {
+    filtered.push(PACKAGE);
+  }
+  if (JSON.stringify(filtered) !== JSON.stringify(bundles)) {
+    pkg.dsh.profile.bundles = filtered;
+    writeFileSync(pkgPath, JSON.stringify(pkg, null, 2) + '\n');
+    console.log(`[sync] updated dsh.profile.bundles in ${pkgPath}`);
   }
 }
 
-async function downloadAndExtract(pkgName, tarballUrl, targetDir) {
-  console.log(`[sync] downloading ${pkgName} from ${tarballUrl}...`);
-  const res = await fetch(tarballUrl, { signal: AbortSignal.timeout(30000) });
-  if (!res.ok) throw new Error(`HTTP ${res.status} downloading ${tarballUrl}`);
-  const buffer = Buffer.from(await res.arrayBuffer());
+function installIntoProfile(profile, version) {
+  const dshHome = process.env.DSH_HOME || join(homedir(), '.dsh');
+  const profileDir = join(dshHome, 'profiles', profile);
+  const pkgPath = join(profileDir, 'package.json');
 
-  const tmpTarball = join(tmpdir(), `${pkgName}-${Date.now()}.tgz`);
-  const tmpExtract = join(tmpdir(), `${pkgName}-extracted-${Date.now()}`);
-
-  try {
-    writeFileSync(tmpTarball, buffer);
-    mkdirSync(tmpExtract, { recursive: true });
-
-    // Extract tarball (tar strips the top-level 'package/' folder)
-    execFileSync('tar', ['-xzf', tmpTarball, '-C', tmpExtract]);
-
-    const sourceDir = join(tmpExtract, 'package');
-    if (!existsSync(sourceDir)) {
-      throw new Error(`Invalid tarball structure: missing package directory`);
+  if (existsSync(pkgPath)) {
+    const pkg = JSON.parse(readFileSync(pkgPath, 'utf8'));
+    const installedDeps = Object.keys(pkg.dependencies || {});
+    const installedLegacy = LEGACY_PACKAGES.filter((name) => installedDeps.includes(name));
+    if (installedLegacy.length > 0) {
+      console.log(`[sync] removing legacy plugins from profile '${profile}': ${installedLegacy.join(', ')}`);
+      const rmRes = spawnSync('dsh', ['plugin', '--profile', profile, 'remove', ...installedLegacy], {
+        stdio: 'inherit',
+        cwd: ROOT,
+      });
+      if (rmRes.status !== 0) {
+        console.error(`[sync] failed to remove legacy plugins from profile '${profile}'`);
+        process.exit(rmRes.status || 1);
+      }
     }
-
-    rmSync(targetDir, { recursive: true, force: true });
-    mkdirSync(targetDir, { recursive: true });
-    execFileSync('cp', ['-R', `${sourceDir}/.`, targetDir]);
-    applyIframeCompatibilityPatch(targetDir);
-    console.log(`[sync] successfully updated ${pkgName} -> ${targetDir}`);
-  } finally {
-    rmSync(tmpTarball, { force: true });
-    rmSync(tmpExtract, { recursive: true, force: true });
   }
+
+  const spec = `${PACKAGE}@${version}`;
+  console.log(`[sync] installing ${spec} into DSH profile '${profile}'...`);
+  const addRes = spawnSync('dsh', ['plugin', '--profile', profile, 'add', spec], {
+    stdio: 'inherit',
+    cwd: ROOT,
+  });
+  if (addRes.status !== 0) {
+    console.error(`[sync] failed to install ${spec} into DSH profile '${profile}'`);
+    process.exit(addRes.status || 1);
+  }
+
+  syncProfileBundles(profileDir);
+  console.log(`[sync] successfully installed ${spec} into profile '${profile}'.`);
 }
 
 async function main() {
@@ -127,65 +146,42 @@ async function main() {
   const installAfter = args.includes('--install');
   const profile = args.includes('--profile') ? args[args.indexOf('--profile') + 1] : 'web';
 
-  let hasUpdates = false;
-  const plan = [];
-
-  console.log(`[sync] checking latest versions of baoyu-design plugins...`);
-
-  for (const pkgName of PACKAGES) {
-    const localVer = getLocalVersion(pkgName);
-    const meta = await fetchMetadata(pkgName);
-    const latestVer = meta['dist-tags']?.latest;
-    const versionData = meta.versions?.[latestVer];
-    const tarball = versionData?.dist?.tarball;
-
-    console.log(`[sync] ${pkgName}: local=${localVer || 'none'} latest=${latestVer}`);
-
-    if (!localVer || localVer !== latestVer) {
-      hasUpdates = true;
-      plan.push({ pkgName, localVer, latestVer, tarball });
-    }
+  console.log(`[sync] checking latest version of ${PACKAGE}...`);
+  const local = readLocalManifest();
+  const meta = await fetchMetadata(PACKAGE);
+  const latestVer = meta['dist-tags']?.latest;
+  if (!latestVer) {
+    throw new Error(`No 'latest' dist-tag found for ${PACKAGE}`);
   }
+
+  const localVer = local?.version || null;
+  const nextManifest = buildManifest(meta, latestVer);
+  const hasUpdate = !local || localVer !== latestVer || local.dist?.integrity !== nextManifest.dist.integrity;
+
+  console.log(`[sync] ${PACKAGE}: local=${localVer || 'none'} latest=${latestVer}`);
 
   if (checkOnly) {
-    if (hasUpdates) {
-      console.log(`[sync] updates available:`);
-      for (const item of plan) {
-        console.log(`  - ${item.pkgName}: ${item.localVer || 'none'} -> ${item.latestVer}`);
-      }
+    if (hasUpdate) {
+      console.log(`[sync] update available: ${PACKAGE} ${localVer || 'none'} -> ${latestVer}`);
       process.exit(2);
-    } else {
-      console.log(`[sync] all plugins are up-to-date.`);
-      process.exit(0);
     }
+    console.log(`[sync] ${PACKAGE} is up-to-date.`);
+    process.exit(0);
   }
 
-  if (!hasUpdates) {
-    console.log(`[sync] all baoyu-design plugins are already at the latest versions.`);
+  if (hasUpdate) {
+    writeFileSync(MANIFEST_PATH, JSON.stringify(nextManifest, null, 2) + '\n');
+    console.log(`[sync] updated ${MANIFEST_PATH} -> ${PACKAGE}@${latestVer}`);
   } else {
-    for (const item of plan) {
-      const target = join(BAOYU_DIR, item.pkgName);
-      await downloadAndExtract(item.pkgName, item.tarball, target);
-    }
-    console.log(`[sync] all baoyu-design plugin sources have been updated!`);
+    console.log(`[sync] ${PACKAGE} manifest is already at latest (${latestVer}).`);
   }
 
   if (installAfter) {
-    console.log(`[sync] installing updated plugins into DSH profile '${profile}'...`);
-    const specs = PACKAGES.map((name) => `${name}@${getLocalVersion(name) || 'latest'}`);
-    const res = spawnSync('dsh', ['plugin', '--profile', profile, 'add', ...specs], {
-      stdio: 'inherit',
-      cwd: ROOT,
-    });
-    if (res.status !== 0) {
-      console.error(`[sync] failed to install plugins into DSH profile '${profile}'`);
-      process.exit(res.status || 1);
-    }
-    console.log(`[sync] successfully installed baoyu-design plugins into profile '${profile}'.`);
+    installIntoProfile(profile, latestVer);
   }
 }
 
 main().catch((err) => {
-  console.error(`[sync] error:`, err);
+  console.error('[sync] error:', err);
   process.exit(1);
 });

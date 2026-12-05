@@ -72,6 +72,12 @@ test('normalizeCanvasUrl validates local design and dev server URLs', () => {
   // Excluded internal API paths
   assert.equal(normalizeCanvasUrl('http://127.0.0.1:4720/api/sessions'), null);
   assert.equal(normalizeCanvasUrl('http://127.0.0.1:4720/ws'), null);
+
+  // Excluded Open Artifacts URLs (dsh-open-artifacts handles native host.open embedding)
+  assert.equal(normalizeCanvasUrl('http://127.0.0.1:4720/a/art_12345'), null);
+  assert.equal(normalizeCanvasUrl('http://localhost:4720/a/art_12345?view=abc'), null);
+  assert.equal(normalizeCanvasUrl('http://127.0.0.1:4720/__open-artifacts/shell'), null);
+  assert.equal(normalizeCanvasUrl('http://127.0.0.1:4720/__open-artifact/shell'), null);
 });
 
 test('extractUrlsFromElement detects URLs in text and anchor tags', () => {

@@ -222,7 +222,7 @@ plugins/            十二个插件（独立 npm 包形态，peerDeps 钉住 DSH
                     + dsh-drop-path-ref（拖放非图片文件自动转为路径引用，仅 web）
                     + dsh-web-search-bailian（原生百炼搜索提供者，仅 web）
 integrations/       高价值扩展套件与三方集成：
-                    baoyu-design/（宝玉设计套件：Slides、Design、Design System、Dashboard）
+                    baoyu-design/（Open Artifacts 统一插件 `dsh-open-artifacts`，原宝玉设计套件，支持 9 种 Artifact）
 desktop/            macOS 原生桌面 App 壳（Swift + WKWebView、构建脚本、安全备份与端到端自动化校验）
 skills/             muse-orchestrator 编排纪律 skill
 bin/manifest.mjs    插件/技能/补丁块清单 —— 单一事实源（install、eval setup、CI 检查共用）
@@ -240,24 +240,22 @@ docs/upstream-backlog.md 官方 DSH 尚未提供、本仓库只跟踪的上游�
 docs/trial/         隔离 profile 的补丁与 observe 设置样例（安装器不读）
 ```
 
-## 扩展生态：宝玉设计插件套件 (Baoyu Design Plugins)
+## 扩展生态：Open Artifacts（原宝玉设计插件套件）
 
-本项目集成了由 [JimLiu/baoyu-design](https://github.com/JimLiu/baoyu-design) 针对 DeepSeek Harness 打造的 4 套设计与可视化套件，并维护于 `integrations/baoyu-design/` 目录：
+本项目通过 `integrations/baoyu-design/` 跟踪并集成 [openartifactsai/open-artifacts](https://github.com/openartifactsai/open-artifacts)（原 [JimLiu/baoyu-design](https://github.com/JimLiu/baoyu-design)）官方推出的统一 DSH 插件 **`dsh-open-artifacts`**（统一替代原有的 `dsh-claude-slides`、`dsh-claude-design`、`dsh-claude-design-system`、`dsh-claude-dashboard` 四个独立插件）：
 
-- **Claude Slides (`/claude-slides`)**：制作与编辑 PPT 演示文稿，支持在线放映与导出 PDF / HTML / PowerPoint (.pptx)。
-- **Claude Design (`/claude-design`)**：页面设计与界面原型生成，支持多画板并排可视化编辑与微调批注。
-- **Claude Design System (`/claude-design-system`)**：生成 Design Tokens、组件库与品牌规范 (Brand Book)。
-- **Claude Dashboard (`/claude-dashboard`)**：数据大屏与仪表板看板，自带 Sources 数据溯源面板。
+- **9 种 Artifact 类型**：`Slides`、`Design`、`Design System`、`Whiteboard`、`Sheets`、`Data`（原 Dashboard）、`Docs`、`Motion`（短动画）、`Page`（自由交互页）。
+- **原生 DSH 集成**：提供 `Artifact` / `ArtifactData` / `ArtifactComments` 原生工具、右侧边栏自动内嵌展示（`host.open`）、侧边栏作品库以及页面评论直接唤醒原会话。
 
 ### 自动化保活与本地管理
 
 ```bash
-npm run sync:baoyu:check   # 检查上游 npm 是否有新版本
-npm run sync:baoyu         # 从 npm 同步最新版本包并解压入库
-npm run install:baoyu      # 一键同步并安装至本地 DSH（web profile）
+npm run sync:baoyu:check   # 检查上游 dsh-open-artifacts 是否有新版本
+npm run sync:baoyu         # 更新 integrations/baoyu-design/upstream.json 元数据
+npm run install:baoyu      # 一键迁移卸载旧版 dsh-claude-* 并安装最新 dsh-open-artifacts 至本地 DSH（web profile）
 ```
 
-> 💡 **自动更新流**：配置了 [`.github/workflows/sync-baoyu-plugins.yml`](.github/workflows/sync-baoyu-plugins.yml) GitHub Actions 任务，每周一自动比对上游 npm 发布并提交更新，保持 GitHub 仓库始终与上游保持同步。
+> 💡 **自动更新流**：配置了 [`.github/workflows/sync-baoyu-plugins.yml`](.github/workflows/sync-baoyu-plugins.yml) GitHub Actions 任务，每周一自动比对上游 npm 发布并更新版本清单，保持 GitHub 仓库与上游同步。
 
 ## 致谢与设计来源
 

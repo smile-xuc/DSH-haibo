@@ -93,6 +93,11 @@ window.__ModuleLoader__.load({
 					return null;
 				}
 
+				// Exclude Open Artifacts pages (dsh-open-artifacts natively embeds via host.open)
+				if (/^\/a\/[^/]+/.test(parsed.pathname) || /^\/__open-artifacts?(?:\/|$)/.test(parsed.pathname)) {
+					return null;
+				}
+
 				return parsed.href;
 			} catch (_) {
 				return null;

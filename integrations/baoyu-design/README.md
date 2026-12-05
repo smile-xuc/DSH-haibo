@@ -1,48 +1,40 @@
-# Baoyu Design Plugins for DeepSeek Harness (DSH)
+# Open Artifacts（原 Baoyu Design Plugins）for DeepSeek Harness
 
-本目录集成了 [JimLiu/baoyu-design](https://github.com/JimLiu/baoyu-design) 为 DeepSeek Harness 打造的 **4 套设计与数据可视化技能插件**。
-在 DSH 中，Agent 会将设计与展示文件直接写入本地工作区，并自动启动轻量级可视化编辑器，支持实时在线交互、双向修改和导出。
+本目录跟踪并维护 [openartifactsai/open-artifacts](https://github.com/openartifactsai/open-artifacts)（原 [JimLiu/baoyu-design](https://github.com/JimLiu/baoyu-design)）官方提供的 DeepSeek Harness 统一插件 **`dsh-open-artifacts`**。
 
----
-
-## 插件清单与技能说明
-
-| 插件名称 | NPM 包名 | 触发指令 | 核心功能与输出能力 |
-| :--- | :--- | :--- | :--- |
-| **Claude Slides** | `dsh-claude-slides` | `/claude-slides` | **制作与编辑 PPT 演示文稿**：生成本地幻灯片工程（`project/deck.json` 与独立 HTML 幻灯片），支持在线放映演示、拖拽排版，并可一键导出 **PDF、HTML、PowerPoint (.pptx)**。 |
-| **Claude Design** | `dsh-claude-design` | `/claude-design` | **设计画布与画板**：多画板并排可视化编辑，可直接微调文案、调整间距与样式细节，支持页面批注回传给 Agent。 |
-| **Claude Design System** | `dsh-claude-design-system` | `/claude-design-system` | **设计系统与品牌规范**：生成包含 Design Tokens、字体排印、组件库、静态资产与 Brand Book 的完整设计系统页。 |
-| **Claude Dashboard** | `dsh-claude-dashboard` | `/claude-dashboard` | **数据驱动大屏看板**：基于 CSV/JSON/TSV 数据文件构建图表、核心指标卡和表格，自带 Sources 数据溯源面板。 |
+> **架构演进说明**：上游已将早期的 4 个独立插件（`dsh-claude-slides`、`dsh-claude-design`、`dsh-claude-design-system`、`dsh-claude-dashboard`）合并重构为统一的 **`dsh-open-artifacts`** 插件（`0.23.0+`），覆盖 **9 种 Artifact 类型**，并原生支持 DSH 工具、右侧边栏自动内嵌展示（`host.open`）、侧边栏作品库与页面评论唤醒会话，不再需要将庞大的编译产物/WASM 直接打进本仓库。
 
 ---
 
-## 快速同步与安装
+## 支持的 9 种 Artifact 类型
 
-本套件提供了 `sync.mjs` 自动化维护脚本：
+| 类型 | 说明 | 主要导出能力 |
+| :--- | :--- | :--- |
+| **Slides** | 16:9 / 4:3 幻灯片演示文稿（大纲、演讲备注、放映模式） | PDF、PPTX、HTML、PNG |
+| **Design** | 无限画布多画板 UI 原型（`.dc.html`），支持元素批注与微调 | PNG、JPEG、PDF、HTML |
+| **Design System** | 品牌规范与 Design Tokens、字号排印、组件预览 | — |
+| **Whiteboard** | 无限白板（便签、图形、连线、涂鸦、表格、计时器） | PNG、GIF、MP4 |
+| **Sheets** | 多表电子表格（公式引擎、筛选、条件格式、图表） | XLSX、CSV |
+| **Data** | 数据驱动看板与报告（原 Dashboard，带 Sources 溯源面板） | PDF、HTML、JSON |
+| **Docs** | 多标签活文档（修订建议、批注、版本历史，支持导入 Word/PDF/MD） | Markdown、Word、PDF、HTML |
+| **Motion** | 短动画影片（HTML/CSS/JS 时间轴、配音字幕、帧级批注） | MP4、GIF、HTML、ZIP |
+| **Page** | 自由交互式 HTML 页面 / 小工具 / 可视化说明页 | — |
 
-### 1. 检查上游更新
+---
+
+## 同步与一键安装 / 迁移
+
+版本元数据记录在 [`upstream.json`](./upstream.json)，由 [`sync.mjs`](./sync.mjs) 维护：
+
 ```bash
+# 1. 检查 npm 上游是否有新版本
 npm run sync:baoyu:check
-# 或直接运行：
-node integrations/baoyu-design/sync.mjs --check
-```
 
-### 2. 同步并下载最新上游版本到本仓库
-```bash
+# 2. 更新 upstream.json 到最新正式版
 npm run sync:baoyu
-# 或直接运行：
-node integrations/baoyu-design/sync.mjs
-```
 
-### 3. 一键同步并安装至本地 DSH 桌面端
-```bash
+# 3. 同步并一键安装至本地 DSH web profile（会自动卸载旧的 dsh-claude-* 插件）
 npm run install:baoyu
-# 或直接运行：
-node integrations/baoyu-design/sync.mjs --install
 ```
 
----
-
-## GitHub Actions 自动更新
-
-仓库配置了自动化更新工作流 [`.github/workflows/sync-baoyu-plugins.yml`](../../.github/workflows/sync-baoyu-plugins.yml)，每周自动检查 npm 官方 registry 上的新发布，若检测到更新将自动拉取并提交 Commit，保持 GitHub 仓库始终与上游保持同步。
+> **自动保活**：[`.github/workflows/sync-baoyu-plugins.yml`](../../.github/workflows/sync-baoyu-plugins.yml) 每周一 03:27 UTC（北京时间 11:27）自动检查 npm 最新版本并更新 `upstream.json`。此外 `dsh-open-artifacts` 在 DSH 插件管理面板内也自带更新检测与一键更新。

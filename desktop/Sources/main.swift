@@ -234,7 +234,7 @@ final class HarnessApp: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNav
         do {
             try process.run()
             recordRuntimePID(process.processIdentifier, executablePath: launch.executableURL.path, in: support)
-            log("runtime started pid=\(process.processIdentifier)")
+            log("runtime started pid=\(process.processIdentifier) node=\(launch.executableURL.path)")
         } catch {
             try? stdinPipe.fileHandleForWriting.close()
             if childStdinPipe === stdinPipe { childStdinPipe = nil }

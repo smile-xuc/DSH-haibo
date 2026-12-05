@@ -16,9 +16,12 @@ if (isMainThread && !process.channel && expectedLauncherPid > 0 && process.ppid 
     try { return realpathSync(candidate) === selfReal; } catch { return false; }
   };
   for (let i = process.execArgv.length - 1; i >= 0; i -= 1) {
-    if (process.execArgv[i - 1] === '--require' && matchesSelf(process.execArgv[i])) {
+    const arg = process.execArgv[i];
+    if (typeof arg !== 'string') continue;
+    if (i > 0 && process.execArgv[i - 1] === '--require' && matchesSelf(arg)) {
       process.execArgv.splice(i - 1, 2);
-    } else if (process.execArgv[i].startsWith('--require=') && matchesSelf(process.execArgv[i].slice(10))) {
+      i -= 1;
+    } else if (arg.startsWith('--require=') && matchesSelf(arg.slice(10))) {
       process.execArgv.splice(i, 1);
     }
   }
