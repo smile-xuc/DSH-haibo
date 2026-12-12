@@ -107,6 +107,28 @@ function parseFrontmatter(content) {
 }
 
 /**
+ * Whether the calling agent is a runtime root.
+ * `ctx.agents.roots()` (entries whose owner is undefined) exists through
+ * 0.2.2-rc.1. 0.2.2-rc.3 removed it; tool-goal then treats a live agent as a
+ * root when `session.header.origin` is not `subagent`.
+ */
+function isRuntimeRoot(ctx, agent) {
+  const agents = ctx.agents;
+  if (typeof agents?.roots === 'function') return agents.roots().includes(agent);
+  if (agent.session?.header?.origin === 'subagent') return false;
+  if (typeof agents?.get === 'function') return agents.get(agent.id) === agent;
+  return false;
+}
+
+/** Synchronous session log. `snapshotEvents` is the read on 0.1.7 through 0.3.0; `.events` is not a public field there. */
+function sessionLog(session) {
+  if (session == null) return [];
+  if (typeof session.snapshotEvents === 'function') return session.snapshotEvents();
+  if (Array.isArray(session.events)) return session.events;
+  return [];
+}
+
+/**
  * Whether host-attested human input appears in the calling agent's current
  * turn (the dsh-tool-goal authority pattern, kept local to stay dependency-
  * light): the agent is a root and its open turn contains a user-sourced
@@ -115,8 +137,8 @@ function parseFrontmatter(content) {
 function hasDirectHumanAuthority(ctx, exec) {
   const agent = exec.agent;
   if (agent === undefined) return false;
-  if (!ctx.agents.roots().includes(agent)) return false;
-  const events = agent.session.events;
+  if (!isRuntimeRoot(ctx, agent)) return false;
+  const events = sessionLog(agent.session);
   for (let i = events.length - 1; i >= 0; i -= 1) {
     const e = events[i];
     if (e?.type === 'turn/end') return false;
@@ -464,3 +486,5 @@ export function apply(ctx) {
     }),
   }));
 }
+
+export { hasDirectHumanAuthority };

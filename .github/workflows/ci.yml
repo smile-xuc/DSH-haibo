@@ -53,21 +53,21 @@ jobs:
       - name: Install published DSH peers (CI has no local DSH app to borrow from)
         run: |
           npm i --no-save --legacy-peer-deps \
-            @deepseek-ai/cordis@4.1.0 \
-            @deepseek-ai/cosmokit@1.9.0 \
-            @deepseek-ai/schemastery@3.19.0 \
-            @deepseek-ai/dsh-brand@0.2.2-rc.5 \
-            @deepseek-ai/dsh-error@0.2.2-rc.5 \
-            @deepseek-ai/dsh-llm@0.2.2-rc.5 \
-            @deepseek-ai/dsh-sandbox@0.2.2-rc.5 \
-            @deepseek-ai/dsh-scope@0.2.2-rc.5 \
-            @deepseek-ai/dsh-storage@0.2.2-rc.5 \
-            @deepseek-ai/dsh-storage-domain@0.2.2-rc.5 \
-            @deepseek-ai/dsh-timeout@0.2.2-rc.5 \
-            @deepseek-ai/dsh-tools@0.2.2-rc.5 \
-            @deepseek-ai/dsh-typert-protocol@0.2.2-rc.5 \
-            @deepseek-ai/dsh-util-crypto@0.2.2-rc.5 \
-            @deepseek-ai/dsh-util-values@0.2.2-rc.5 \
+            @deepseek-ai/cordis@4.2.0-alpha.4 \
+            @deepseek-ai/cosmokit@1.10.0-alpha.4 \
+            @deepseek-ai/schemastery@3.20.0-alpha.4 \
+            @deepseek-ai/dsh-brand@0.3.0-alpha.1 \
+            @deepseek-ai/dsh-error@0.3.0-alpha.1 \
+            @deepseek-ai/dsh-llm@0.3.0-alpha.1 \
+            @deepseek-ai/dsh-sandbox@0.3.0-alpha.1 \
+            @deepseek-ai/dsh-scope@0.3.0-alpha.1 \
+            @deepseek-ai/dsh-storage@0.3.0-alpha.1 \
+            @deepseek-ai/dsh-storage-domain@0.3.0-alpha.1 \
+            @deepseek-ai/dsh-timeout@0.3.0-alpha.1 \
+            @deepseek-ai/dsh-tools@0.3.0-alpha.1 \
+            @deepseek-ai/dsh-typert-protocol@0.3.0-alpha.1 \
+            @deepseek-ai/dsh-util-crypto@0.3.0-alpha.1 \
+            @deepseek-ai/dsh-util-values@0.3.0-alpha.1 \
             zod@4.6.6
       - name: Guardrails classifier labeled set (classification contract)
         run: node eval/bin/check-guardrails.mjs
