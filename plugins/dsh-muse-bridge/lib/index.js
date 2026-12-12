@@ -537,25 +537,48 @@ export function apply(ctx) {
   });
 
 function mountRpcChannel(ctx, channel, rpcHandler, options = {}) {
+  const wrappedHandler = async (endpoint, payload, signal, peer) => {
+    if (options.authority === 'loopback' && peer?.principal?.kind && peer.principal.kind !== 'owner') {
+      return {
+        ok: false,
+        error: { code: 'forbidden', message: `${channel}: owner authority required`, details: {} },
+      };
+    }
+    const result = await rpcHandler(endpoint, payload, signal, peer);
+    if (result && result.ok === false && result.error && (typeof result.error.details !== 'object' || result.error.details === null)) {
+      return { ...result, error: { ...result.error, details: {} } };
+    }
+    return result;
+  };
+
+  if (ctx.connection?.rpc && typeof ctx.connection.rpc.handle === 'function') {
+    return ctx.connection.rpc.handle(channel, wrappedHandler, options);
+  }
+  if (typeof ctx.connection?.register === 'function') {
+    return ctx.connection.register(ctx, channel, wrappedHandler);
+  }
   if (ctx.webServer && typeof ctx.webServer.register === 'function') {
     const route = {
       kind: 'prefix',
       path: channel,
-      handler: async (req, res) => {
-        const conn = ctx.get ? ctx.get('connection') : ctx.connection;
-        if (conn && typeof conn.admit === 'function') {
-          const admission = conn.admit(req);
-          if (admission && 'rejection' in admission) {
-            res.writeHead(admission.rejection);
-            res.end(admission.rejection === 401 ? 'unauthorized' : 'forbidden');
-            return;
-          }
-        } else if (conn && typeof conn.requestRejection === 'function') {
-          const rejection = conn.requestRejection(req);
-          if (rejection !== undefined) {
-            res.writeHead(rejection);
-            res.end(rejection === 401 ? 'unauthorized' : 'forbidden');
-            return;
+      auth: 'required',
+      handler: async (req, res, peer) => {
+        if (peer === undefined) {
+          const conn = ctx.get ? ctx.get('connection') : ctx.connection;
+          if (conn && typeof conn.admit === 'function') {
+            const admission = conn.admit(req);
+            if (admission && 'rejection' in admission) {
+              res.writeHead(admission.rejection);
+              res.end(admission.rejection === 401 ? 'unauthorized' : 'forbidden');
+              return;
+            }
+          } else if (conn && typeof conn.requestRejection === 'function') {
+            const rejection = conn.requestRejection(req);
+            if (rejection !== undefined) {
+              res.writeHead(rejection);
+              res.end(rejection === 401 ? 'unauthorized' : 'forbidden');
+              return;
+            }
           }
         }
 
@@ -615,7 +638,7 @@ function mountRpcChannel(ctx, channel, rpcHandler, options = {}) {
         const payload = body.payload ?? {};
 
         try {
-          const result = await rpcHandler(endpoint, payload);
+          const result = await wrappedHandler(endpoint, payload, undefined, peer);
           const responseBody = JSON.stringify({
             type: 'server-response',
             rpcId,
@@ -646,12 +669,6 @@ function mountRpcChannel(ctx, channel, rpcHandler, options = {}) {
       return ctx.effect(() => ctx.webServer.register(route), `rpc channel ${channel}`);
     }
     return ctx.webServer.register(route);
-  }
-
-  if (typeof ctx.connection?.register === 'function') {
-    return ctx.connection.register(ctx, channel, rpcHandler);
-  } else if (ctx.connection?.rpc?.handle) {
-    return ctx.connection.rpc.handle(channel, rpcHandler, options);
   }
 }
 

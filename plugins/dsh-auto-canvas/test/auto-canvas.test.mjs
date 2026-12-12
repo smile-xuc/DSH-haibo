@@ -126,3 +126,51 @@ test('sessionState isolates baseline from newly produced canvas URLs', () => {
   const s2 = getSessionState('session-test-2');
   assert.equal(s2.opened.has(newUrl), false);
 });
+
+test('apply and triggerOpen work under Cordis 4.2 strict context without touching ctx.root', () => {
+  const mod = loadClientModule();
+  const opened = [];
+  const services = {
+    uiSession: {
+      adapter: {
+        current: {
+          getSnapshot: () => ({ key: 'session-strict-1' }),
+          subscribe: () => () => {},
+        },
+      },
+    },
+    sidebarRight: {
+      openTabIn: (sid, tab, opts) => opened.push({ sid, tab, opts }),
+    },
+    sidebarRightTabs: {
+      get: (kind) => (kind === 'browser' ? { kind: 'browser' } : undefined),
+    },
+  };
+  const disposers = [];
+  const strictCtx = {
+    get root() {
+      throw new Error('cannot get property "root" without inject');
+    },
+    get(name) {
+      return services[name];
+    },
+    locale: {
+      register: () => () => {},
+      bind: () => (k) => k,
+    },
+    effect: (fn) => {
+      const d = fn();
+      if (typeof d === 'function') disposers.push(d);
+      return () => {};
+    },
+  };
+
+  assert.doesNotThrow(() => mod.apply(strictCtx));
+  // Calling triggerOpen via exported/bridge path must resolve sidebarRight via ctx.get without touching ctx.root
+  assert.equal(mod.triggerOpen('http://127.0.0.1:5173/preview'), true);
+  assert.equal(opened.length, 1);
+  assert.equal(opened[0].sid, 'session-strict-1');
+  assert.equal(opened[0].tab, 'browser');
+  assert.equal(opened[0].opts.params.url, 'http://127.0.0.1:5173/preview');
+  disposers.forEach((d) => d());
+});

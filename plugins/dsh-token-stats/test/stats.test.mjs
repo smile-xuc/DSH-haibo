@@ -247,3 +247,42 @@ test('dsh-token-stats works when handle.read() returns SessionEvent[] directly',
   assert.equal(res.value.totals.all.total, 33);
 });
 
+test('dsh-token-stats prefers native connection.rpc.handle over raw webServer.register', async () => {
+  let rpcRegistered = false;
+  let webServerRegistered = false;
+  let handler;
+  const ctx = {
+    logger: () => ({ debug() {}, warn() {} }),
+    sessionPersistence: {
+      async list() { return []; },
+    },
+    webServer: {
+      register() {
+        webServerRegistered = true;
+        return () => {};
+      },
+    },
+    connection: {
+      rpc: {
+        handle(channel, fn) {
+          if (channel === '/token-stats') {
+            rpcRegistered = true;
+            handler = fn;
+          }
+          return () => {};
+        },
+      },
+    },
+  };
+
+  apply(ctx, { cacheFile: null });
+  assert.equal(rpcRegistered, true, 'should register via connection.rpc.handle when available');
+  assert.equal(webServerRegistered, false, 'should not shadow connection.rpc.handle with raw webServer.register');
+  const res = await handler('summary', {});
+  assert.equal(res.ok, true);
+  const denied = await handler('summary', {}, undefined, { principal: { kind: 'guest' } });
+  assert.equal(denied.ok, false);
+  assert.equal(denied.error.code, 'forbidden');
+  assert.deepEqual(denied.error.details, {});
+});
+

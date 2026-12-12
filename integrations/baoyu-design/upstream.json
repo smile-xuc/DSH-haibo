@@ -1,7 +1,7 @@
 {
   "package": "dsh-open-artifacts",
-  "version": "0.25.2",
-  "publishedAt": "2026-12-07T03:10:42.976Z",
+  "version": "0.26.3",
+  "publishedAt": "2026-12-09T19:16:27.495Z",
   "description": "Open Artifacts in DeepSeek Harness: the Artifact, ArtifactData and ArtifactComments tools, comments on artifact pages waking the session that owns them, the Open Artifacts page in the sidebar listing the open-artifacts library, artifacts the agent opens s",
   "homepage": "https://github.com/openartifactsai/open-artifacts#readme",
   "repository": "git+https://github.com/openartifactsai/open-artifacts.git",
@@ -10,9 +10,9 @@
     "node": ">=22.18"
   },
   "dist": {
-    "tarball": "https://registry.npmjs.org/dsh-open-artifacts/-/dsh-open-artifacts-0.25.2.tgz",
-    "shasum": "746948337a1fb4bcefe8647a1d73c6f886006167",
-    "integrity": "sha512-AmpI/u7pN9OIWukV1ctydYu0SazDvEU/UqvxplaDH0w4xxqrFw8gDScD/CXqGgpgJgihV0ETX2IvMYhzEWXYQw=="
+    "tarball": "https://registry.npmjs.org/dsh-open-artifacts/-/dsh-open-artifacts-0.26.3.tgz",
+    "shasum": "996e17eef412531b9133963c959e5e7617b32310",
+    "integrity": "sha512-nRU6YzoflqjrJ1Idy8qwydW6E9WHQNn8WRVkPxTYuwMzjpJlexPETBRBXYUOVDbdGqAOv+YQq9OC2vcqtxU7jA=="
   },
   "replaces": [
     "dsh-claude-slides",

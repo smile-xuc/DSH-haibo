@@ -158,12 +158,16 @@ window.__ModuleLoader__.load({
 		var observer = null;
 		var activeSessionId = null;
 
-		function getRootService(name) {
+		function getService(name) {
 			if (!currentCtx) return null;
 			try {
-				var root = currentCtx.root || currentCtx;
-				if (root[name] !== undefined) return root[name];
-				if (typeof root.get === "function") return root.get(name, false);
+				if (typeof currentCtx.get === "function") {
+					var svc = currentCtx.get(name);
+					if (svc !== undefined) return svc;
+				}
+			} catch (_) {}
+			try {
+				if (currentCtx[name] !== undefined) return currentCtx[name];
 			} catch (_) {}
 			return null;
 		}
@@ -171,13 +175,14 @@ window.__ModuleLoader__.load({
 		function resolveActiveSessionId() {
 			if (!currentCtx) return null;
 			try {
-				var root = currentCtx.root || currentCtx;
-				if (root.uiSession?.adapter?.current) {
-					var id = root.uiSession.adapter.current.getSnapshot()?.key;
+				var uiSession = getService("uiSession");
+				if (uiSession?.adapter?.current) {
+					var id = uiSession.adapter.current.getSnapshot()?.key;
 					if (id) return id;
 				}
-				if (root.sidebarRight?.mounted) {
-					var m = root.sidebarRight.mounted.getSnapshot();
+				var sidebarRight = getService("sidebarRight");
+				if (sidebarRight?.mounted) {
+					var m = sidebarRight.mounted.getSnapshot();
 					if (m) return m;
 				}
 			} catch (_) {}
@@ -191,11 +196,10 @@ window.__ModuleLoader__.load({
 			}
 			if (!url) return false;
 			try {
-				var root = (currentCtx && currentCtx.root) || currentCtx;
-				var sidebar = root ? root.sidebarRight : null;
-				var tabs = root ? root.sidebarRightTabs : null;
+				var sidebar = getService("sidebarRight");
+				var tabs = getService("sidebarRightTabs");
 				if (!sidebar) {
-					console.warn("[auto-canvas] sidebarRight service is not available on root context");
+					console.warn("[auto-canvas] sidebarRight service is not available on context");
 					return false;
 				}
 
@@ -208,9 +212,11 @@ window.__ModuleLoader__.load({
 				console.log("[auto-canvas] auto-opening canvas in sidebar for session:", sid, url);
 
 				// Ensure right sidebar column is expanded
-				var expandBtn = document.querySelector("[data-sidebar-right-expand]");
-				if (expandBtn) {
-					try { expandBtn.click(); } catch (_) {}
+				if (typeof document !== "undefined") {
+					var expandBtn = document.querySelector("[data-sidebar-right-expand]");
+					if (expandBtn) {
+						try { expandBtn.click(); } catch (_) {}
+					}
 				}
 
 				if (sid && typeof sidebar.openTabIn === "function") {
@@ -287,8 +293,7 @@ window.__ModuleLoader__.load({
 			tRef = ctx.locale.bind(NS);
 
 			// Track session transitions
-			var root = ctx.root || ctx;
-			var uiSession = root.uiSession || getRootService("uiSession");
+			var uiSession = getService("uiSession");
 			if (uiSession?.adapter?.current) {
 				ctx.effect(() => {
 					var current = uiSession.adapter.current;
@@ -371,6 +376,7 @@ window.__ModuleLoader__.load({
 		exports.normalizeCanvasUrl = normalizeCanvasUrl;
 		exports.extractUrlsFromElement = extractUrlsFromElement;
 		exports.getSessionState = getSessionState;
+		exports.triggerOpen = triggerOpen;
 		//#endregion
 
 		return module.exports;
