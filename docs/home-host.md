@@ -23,11 +23,11 @@ v0 试验默认（允许破损）：
 
 | 项 | 值 |
 |---|---|
-| DSH tip | **`0.3.0-rc.3`**（tag `dsh-v0.3.0-rc.3`） |
+| DSH tip | **`0.3.0-rc.4`**（tag `dsh-v0.3.0-rc.4`） |
 | Source | 只开 **GitHub**。飞书插件保持关闭 |
 | 接单 | **`acceptMode: observe`**（评估并记下研判，不接单） |
 
-原型 `SETUP.md` 的示例命令仍写 `@deepseek-ai/dsh@0.2.1-rc.3`。家庭主机上的 DSH tip 现在是 `0.3.0-rc.3`。原型 `engines.dsh` 是 `^0.2.1-alpha.2`，默认 semver **不**包含 `0.3.0-rc.3`（也不包含 `0.3.0-rc.2`、`0.3.0-rc.1` 或 `0.3.0-alpha.1`）。这次对齐没有安装原型，也没有在 `0.3.0-rc.3` 上重跑隔离试验。
+原型 `SETUP.md` 的示例命令仍写 `@deepseek-ai/dsh@0.2.1-rc.3`。家庭主机上的 DSH tip 现在是 `0.3.0-rc.4`。原型 `engines.dsh` 是 `^0.2.1-alpha.2`，默认 semver **不**包含 `0.3.0-rc.4`（也不包含 `0.3.0-rc.3`、`0.3.0-rc.2`、`0.3.0-rc.1` 或 `0.3.0-alpha.1`）。这次对齐没有安装原型，也没有在 `0.3.0-rc.4` 上重跑隔离试验。
 
 原型 [README](https://github.com/deepseek-ai/dsh-superagent-prototype/blob/main/README.md) 的免责声明：这是研究代码，不是正式产品，也**不等于**文章 *Exploring Super-agent Design: Towards a More Autonomous Agent System* 里的实现。文章里的一些设计尚未做进原型。
 
@@ -51,11 +51,11 @@ v0 试验默认（允许破损）：
 
 ## CI tip 与 cordis
 
-haibo 的 plugin-behavior CI 把 `@deepseek-ai/dsh-*` 钉在 **`0.3.0-rc.3`**。`@deepseek-ai/dsh@0.3.0-rc.3` 依赖 `@deepseek-ai/cordis@~4.2.1` 和 `@deepseek-ai/schemastery@~3.20.1`。这些已发布包的 peer 是 cordis `~4.2.1`；`dsh-llm` / `dsh-storage-domain` 依赖 `zod@4.6.6`；cordis `4.2.1` 与 schemastery `3.20.1` 都依赖 `@deepseek-ai/cosmokit@~1.10.1`。`~4.2.1` 不包含 `4.2.0`，`~3.20.1` 不包含 `3.20.0`，`~1.10.1` 不包含 `1.10.0`。因此 CI 里是 cordis `4.2.1`、cosmokit `1.10.1`、schemastery `3.20.1`、zod `4.6.6`。npm 上满足这些 tilde 的稳定版目前就是这三个号。包名与 `0.3.0-alpha.1` 那份清单相同，没有新的必需 peer：`import '@deepseek-ai/dsh-tools'` 仍然要显式装上同一版本的 `@deepseek-ai/dsh-error`（`dsh-llm` 的入口 import 它），否则在 Node 里解析失败。`dsh-tools` 的 peer 里还有 `dsh-agent`、`dsh-session`、`dsh-system-prompt`、`dsh-user-approval`，但 `lib/index.js` 的入口不 import 它们，plugin-behavior 不装。入口实际 import 的是 cordis、schemastery、`dsh-scope`、`dsh-llm`、`dsh-util-values`，这些都在上面的安装清单里。`0.3.0-rc.2` 把 Computer Use 从 `@deepseek-ai/dsh-cua-bundle` 挪到内置插件配置，并让旧 profile 里已废弃的声明式 `agents` 配置不再阻断启动。haibo 源码和标记块都没有 cua，`bin/install.mjs` 也不写 `agents:`。`0.3.0-rc.3` 把 `ui-cua.enabled` 默认改成 `true`，内置聊天预设只留 `web_search` / `web_fetch`，`offerSkill` 默认 `true`。标记块不写 `ui-cua`，也不替换 `preset-chat.config.plugins`。
+haibo 的 plugin-behavior CI 把 `@deepseek-ai/dsh-*` 钉在 **`0.3.0-rc.4`**。`@deepseek-ai/dsh@0.3.0-rc.4` 仍依赖 `@deepseek-ai/cordis@~4.2.1` 和 `@deepseek-ai/schemastery@~3.20.1`。这些已发布包的 peer 是 cordis `~4.2.1`；`dsh-llm` / `dsh-storage-domain` 依赖 `zod@4.6.6`；cordis `4.2.1` 与 schemastery `3.20.1` 都依赖 `@deepseek-ai/cosmokit@~1.10.1`。`~4.2.1` 不包含 `4.2.0`，`~3.20.1` 不包含 `3.20.0`，`~1.10.1` 不包含 `1.10.0`。因此 CI 里是 cordis `4.2.1`、cosmokit `1.10.1`、schemastery `3.20.1`、zod `4.6.6`。npm 上满足这些 tilde 的稳定版目前就是这三个号。包名与 `0.3.0-alpha.1` 那份清单相同，没有新的必需 peer：`import '@deepseek-ai/dsh-tools'` 仍然要显式装上同一版本的 `@deepseek-ai/dsh-error`（`dsh-llm` 的入口 import 它），否则在 Node 里解析失败。`dsh-tools` 的 peer 里还有 `dsh-agent`、`dsh-session`、`dsh-system-prompt`、`dsh-user-approval`，但 `lib/index.js` 的入口不 import 它们，plugin-behavior 不装。入口实际 import 的是 cordis、schemastery、`dsh-scope`、`dsh-llm`、`dsh-util-values`，这些都在上面的安装清单里。`0.3.0-rc.2` 把 Computer Use 从 `@deepseek-ai/dsh-cua-bundle` 挪到内置插件配置，并让旧 profile 里已废弃的声明式 `agents` 配置不再阻断启动。haibo 源码和标记块都没有 cua，`bin/install.mjs` 也不写 `agents:`。`0.3.0-rc.3` 把 `ui-cua.enabled` 默认改成 `true`，内置聊天预设只留 `web_search` / `web_fetch`，`offerSkill` 默认 `true`。标记块不写 `ui-cua`，也不替换 `preset-chat.config.plugins`。
 
-插件 `peerDependencies` 仍是 `^0.1.1-rc.2 || ^0.1.2-rc.1 || ^0.2.0-rc.2 || ^0.2.1-alpha.1 || ^0.2.2-rc.3 || ^0.3.0-alpha.1`。node-semver 7.8.6 里 `^0.3.0-alpha.1` 满足 `0.3.0-rc.3`（也满足 `0.3.0-rc.2` 和 `0.3.0-rc.1`），所以不追加 `|| ^0.3.0-rc.3`。`^0.2.2-rc.3` 满足 `0.2.2-rc.5`，不满足 `0.2.3-alpha.4` 或 `0.3.0-rc.3`。`^0.2.3-alpha.1` 满足 `0.2.3-alpha.4`，不满足 `0.3.0-rc.3`。不为跳过的 `0.2.3` alpha 再加一档，也不抬高旧下限。声明了 cordis 的插件仍是 `|| ~4.2.0-alpha.4`：`~4.2.0-alpha.4` 满足 `4.2.1`、`4.2.0` 和 `4.2.0-alpha.4`。`^4.0.4` 满足稳定版 `4.2.1`，不满足 `4.2.0-alpha.4`。这两条范围都不改。
+插件 `peerDependencies` 仍是 `^0.1.1-rc.2 || ^0.1.2-rc.1 || ^0.2.0-rc.2 || ^0.2.1-alpha.1 || ^0.2.2-rc.3 || ^0.3.0-alpha.1`。node-semver 7.8.6 里 `^0.3.0-alpha.1` 满足 `0.3.0-rc.4`（也满足 `0.3.0-rc.3`、`0.3.0-rc.2` 和 `0.3.0-rc.1`），所以不追加 `|| ^0.3.0-rc.4`。`^0.2.2-rc.3` 满足 `0.2.2-rc.5`，不满足 `0.2.3-alpha.4` 或 `0.3.0-rc.4`。`^0.2.3-alpha.1` 满足 `0.2.3-alpha.4`，不满足 `0.3.0-rc.4`。不为跳过的 `0.2.3` alpha 再加一档，也不抬高旧下限。声明了 cordis 的插件仍是 `|| ~4.2.0-alpha.4`：`~4.2.0-alpha.4` 满足 `4.2.1`、`4.2.0` 和 `4.2.0-alpha.4`。`^4.0.4` 满足稳定版 `4.2.1`，不满足 `4.2.0-alpha.4`。这两条范围都不改。
 
-隔离试验另有一条 peer，**不**回写到 haibo 的标记块：原型 `package.json`（提交 `8c32a9d`）把 `@deepseek-ai/cordis` 和 `@deepseek-ai/schemastery` 钉成精确的 `4.0.5-alpha.1` 与 `3.18.5-alpha.1`。官方 tip 现在自己的依赖是 cordis `~4.2.1` / schemastery `~3.20.1`，这是 CI 要装的版本，不是原型那一对。原型 `engines.dsh` 的 `^0.2.1-alpha.2` 也不包含 `0.3.0-rc.3`。试验接受破损。不要把原型的 alpha cordis 塞进标记块，也不要安装 `deepseek-ai/dsh-superagent-prototype`。
+隔离试验另有一条 peer，**不**回写到 haibo 的标记块：原型 `package.json`（提交 `8c32a9d`）把 `@deepseek-ai/cordis` 和 `@deepseek-ai/schemastery` 钉成精确的 `4.0.5-alpha.1` 与 `3.18.5-alpha.1`。官方 tip 现在自己的依赖是 cordis `~4.2.1` / schemastery `~3.20.1`，这是 CI 要装的版本，不是原型那一对。原型 `engines.dsh` 的 `^0.2.1-alpha.2` 也不包含 `0.3.0-rc.4`。试验接受破损。不要把原型的 alpha cordis 塞进标记块，也不要安装 `deepseek-ai/dsh-superagent-prototype`。
 
 <a id="host-install"></a>
 
@@ -67,16 +67,16 @@ haibo 的 plugin-behavior CI 把 `@deepseek-ai/dsh-*` 钉在 **`0.3.0-rc.3`**。
 
 ### 装 haibo 的前提
 
-- Node.js **24.22.3 或更新的 24.x，或者 26.13.1 及以上**。`@deepseek-ai/dsh@0.3.0-rc.3` 的 `engines.node` 仍是 `^24.22.3 || >=26.13.1`。本仓库 CI（`.github/workflows/ci.yml`）仍用 Node 22 跑 haibo 自己的脚本；这些库的入口在 Node 22 上可以 import。`package.json` 的 `engines.node` 是 `>=20`，`bin/install.mjs` 不检查 Node 版本。隔离试验更严，见下面「隔离 profile 的前提」。
+- Node.js **24.22.3 或更新的 24.x，或者 26.13.1 及以上**。`@deepseek-ai/dsh@0.3.0-rc.4` 的 `engines.node` 仍是 `^24.22.3 || >=26.13.1`。本仓库 CI（`.github/workflows/ci.yml`）仍用 Node 22 跑 haibo 自己的脚本；这些库的入口在 Node 22 上可以 import。`package.json` 的 `engines.node` 是 `>=20`，`bin/install.mjs` 不检查 Node 版本。隔离试验更严，见下面「隔离 profile 的前提」。
 - git。安装器不调用 git。原型要求 git 2.32+，那一条只约束试验，不约束 `node bin/install.mjs`。
-- DSH **`0.3.0-rc.3`**。`npm` 的 `latest` 和 `next` 现在都是 `0.3.0-rc.3`，`alpha` 仍是 `0.3.0-alpha.1`。全局安装仍写明版本：
+- DSH **`0.3.0-rc.4`**。`npm` 的 `latest` 仍是 `0.3.0-rc.3`，`next` 是 `0.3.0-rc.4`，`alpha` 仍是 `0.3.0-alpha.1`。全局安装写明版本，否则 `@latest` 会装到 `0.3.0-rc.3`：
 
 ```sh
-npm install -g @deepseek-ai/dsh@0.3.0-rc.3
+npm install -g @deepseek-ai/dsh@0.3.0-rc.4
 dsh --version
 ```
 
-`dsh --version` 的输出里应有 `0.3.0-rc.3`。不要改用原型 `SETUP.md` 示例里的 `0.2.1-rc.3`，也不要停在 `0.3.0-rc.2`。不要改写成 `@latest` 或 `@next`：今天它们虽都是 `0.3.0-rc.3`，安装文档仍写死这个版本。
+`dsh --version` 的输出里应有 `0.3.0-rc.4`。不要改用原型 `SETUP.md` 示例里的 `0.2.1-rc.3`，也不要停在 `0.3.0-rc.3`。不要改写成 `@latest` 或 `@next`。
 
 ### 克隆或更新
 
@@ -101,7 +101,7 @@ export HAIBO="$PWD"
 
 安装器只认已经存在的 profile 目录。默认 profile 名是 `web`，路径是 `$DSH_HOME/profiles/web`（`DSH_HOME` 默认 `~/.dsh`）。目录不存在时，`install` 抛出 `profile 'web' not found at ...`，不会创建 profile。
 
-上游 CLI 把 `web` 当作发行版自带的 profile 名，不能拿它当 `--from-default-profile` 的目标（tag `dsh-v0.3.0-rc.3` 的 `apps/cli/reference/README.md`：目标名不能是已发行的 profile 名，任何大小写都不行）。这句话在 `dsh-v0.3.0-rc.3` 上还在。本次没有在空的 `DSH_HOME` 上确认 `$DSH_HOME/profiles/web` 是全局安装后就有，还是第一次 `dsh web` 才有。若安装器报 profile 不存在，先在这台主机执行：
+上游 CLI 把 `web` 当作发行版自带的 profile 名，不能拿它当 `--from-default-profile` 的目标（tag `dsh-v0.3.0-rc.4` 的 `apps/cli/reference/README.md`：目标名不能是已发行的 profile 名，任何大小写都不行）。这句话在 `dsh-v0.3.0-rc.4` 上还在。本次没有在空的 `DSH_HOME` 上确认 `$DSH_HOME/profiles/web` 是全局安装后就有，还是第一次 `dsh web` 才有。若安装器报 profile 不存在，先在这台主机执行：
 
 ```sh
 dsh web --dump-config
@@ -160,9 +160,9 @@ UI bundle：`plugins/dsh-muse-ui/lib/client.js` 随仓库提交。它缺失时 `
 | 执行器准备命令 | 空字符串。v0 不写入上游那条 worktree 命令 |
 | 自动合并 | 不配置合并用的 CLI，不把模式改成 `auto` |
 | 仓库级旁路开关 | `observeIssues` / `observePulls` / `observeComments` / `observeCi` 全部 `false`（只收点名通知） |
-| DSH | `0.3.0-rc.3`，tag `dsh-v0.3.0-rc.3` |
+| DSH | `0.3.0-rc.4`，tag `dsh-v0.3.0-rc.4` |
 
-下文命令对照原型提交 `8c32a9dc5d72c033816c6a8110b37f40cf94fba4`。若 `main` 上的 `SETUP.md` 或 `006-deployment.md` 改了安装块，以那两份为准，同时保持上表。示例里的 `@deepseek-ai/dsh@0.2.1-rc.3` 改成 `0.3.0-rc.3`。不要把原型装进 haibo。
+下文命令对照原型提交 `8c32a9dc5d72c033816c6a8110b37f40cf94fba4`。若 `main` 上的 `SETUP.md` 或 `006-deployment.md` 改了安装块，以那两份为准，同时保持上表。示例里的 `@deepseek-ai/dsh@0.2.1-rc.3` 改成 `0.3.0-rc.4`。不要把原型装进 haibo。
 
 ### GitHub 权限：政策收在一个仓库，上游 setup 仍检查 push
 
@@ -200,14 +200,14 @@ gh-agent api repos/smile-xuc/DSH-haibo --jq '{name: .full_name, push: .permissio
 
 家庭主机需要：
 
-- Node.js 24.22.3 或更新的 24.x，或者 26.13.1 及以上（上面装 haibo 与 DSH `0.3.0-rc.3` 的下限；原型 `engines.node` 写的是 22.19+ 或 24+）
+- Node.js 24.22.3 或更新的 24.x，或者 26.13.1 及以上（上面装 haibo 与 DSH `0.3.0-rc.4` 的下限；原型 `engines.node` 写的是 22.19+ 或 24+）
 - pnpm。原型 `packageManager` 是 `pnpm@11.7.0`。可用 `corepack enable && corepack prepare pnpm@11.7.0 --activate`
 - git 2.32+、Python 3.8+、tmux、curl、jq
 - GitHub CLI `gh` 2.48+
 - 操作者自己的 `gh auth login`（用来克隆，以及作为允许发起的登录名）。这与第 5 节的 `gh-agent` 包装是两套 `GH_CONFIG_DIR`
 - DSH 模型供应商配在 **superagent** profile 本地。新建 profile 来自自带 web 模板，不会带上默认 profile 里的模型配置。密钥留在本机
 
-cordis / schemastery 的原型精确 peer 见 [CI tip 与 cordis](#ci-tip)。`pnpm install` 用的是原型锁文件里的 alpha；跑在 `0.3.0-rc.3` 里时，官方依赖 cordis `~4.2.1` / schemastery `~3.20.1` 对不上原型的 `4.0.5-alpha.1` / `3.18.5-alpha.1`。面板报插件不兼容或加载失败，是这项已知破损。CI 装的是官方 tip 的依赖，不是原型那一对。不要把原型的 alpha cordis 写进默认 profile。这次没有安装原型。
+cordis / schemastery 的原型精确 peer 见 [CI tip 与 cordis](#ci-tip)。`pnpm install` 用的是原型锁文件里的 alpha；跑在 `0.3.0-rc.4` 里时，官方依赖 cordis `~4.2.1` / schemastery `~3.20.1` 对不上原型的 `4.0.5-alpha.1` / `3.18.5-alpha.1`。面板报插件不兼容或加载失败，是这项已知破损。CI 装的是官方 tip 的依赖，不是原型那一对。不要把原型的 alpha cordis 写进默认 profile。这次没有安装原型。
 
 ### 确认本仓库路径
 
@@ -226,12 +226,12 @@ export HAIBO="$PWD"
 ```sh
 export DSH_HOME="${DSH_HOME:-$HOME/.dsh}"
 test ! -e "$DSH_HOME/profiles/superagent"
-npm install -g @deepseek-ai/dsh@0.3.0-rc.3
+npm install -g @deepseek-ai/dsh@0.3.0-rc.4
 dsh --version
 dsh superagent --from-default-profile web --dump-config > /dev/null
 ```
 
-`dsh --version` 应包含 `0.3.0-rc.3`。这条全局安装把主机上的 `dsh` 指到 haibo 文档已钉住的同一个 tip。`--from-default-profile web` 复制的是发行版里的 web 模板，然后 `--dump-config` 打印配置并退出，不常驻进程。
+`dsh --version` 应包含 `0.3.0-rc.4`。这条全局安装把主机上的 `dsh` 指到 haibo 文档已钉住的同一个 tip。`@latest` 现在仍是 `0.3.0-rc.3`。`--from-default-profile web` 复制的是发行版里的 web 模板，然后 `--dump-config` 打印配置并退出，不常驻进程。
 
 确认 superagent 的用户层补丁里没有 haibo 标记块。默认 profile 的文件不要打开来改：
 
@@ -489,14 +489,14 @@ haibo 插件继续只治理默认家庭主机 profile。
 
 本仓库的 `desktop/` 是主机上的 macOS 窗口（WKWebView 交换本机启动 URL 的 cookie），不是「连接到远程 DSH」。上游有没有原生远程连接模式，审计未搜完，见待办 [UB-2](upstream-backlog.md)。现在能用的是浏览器打开主机公布的地址。
 
-在线名单和心跳上游没有（待办 [UB-3](upstream-backlog.md)）。自建中继也没有（待办 [UB-4](upstream-backlog.md)）。临时连通都跑在 DSH 外面，或只用 tag `dsh-v0.3.0-rc.3` 已经写明的旗标。本次没有在家庭网络里配过 Tailscale、Caddy 或 Cloudflare Tunnel。
+在线名单和心跳上游没有（待办 [UB-3](upstream-backlog.md)）。自建中继也没有（待办 [UB-4](upstream-backlog.md)）。临时连通都跑在 DSH 外面，或只用 tag `dsh-v0.3.0-rc.4` 已经写明的旗标。本次没有在家庭网络里配过 Tailscale、Caddy 或 Cloudflare Tunnel。
 
 持有签名 cookie 的人拥有这台主机上完整的工具能力。明文 HTTP 会把 cookie 送出去。远程访问要 TLS，加上反代或私人网络，并且在公开到互联网之前还有一层代理鉴权。启动 URL 里的 token 不要贴到仓库或聊天。详见 [设计红线](super-agent.md#red-lines) 与待办 [UB-1](upstream-backlog.md)。
 
 临时接法，三选一即可：
 
 - **Tailscale。** 主机和客户端进同一个 tailnet，浏览器打开主机在 tailnet 里的地址。DSH 仍要用 `--trusted-host` 放行浏览器实际使用的主机名。本文不把「进了 tailnet 就可以用明文 HTTP」写成已经验证的结论。更稳妥的是 tailnet 上仍用 HTTPS，并且不要把端口暴露到 tailnet 以外。
-- **反代加域名 TLS。** 按上游 [public-deployments](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.3/docs/user/guide/public-deployments.md)。旗标出处是同一 tag 的 [CLI 参考](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.3/apps/cli/reference/README.md)。`public-deployments.md` 的 blob 在 `dsh-v0.3.0-rc.3` 上仍是 `70e107fe6d58fca2b34130ee668bc93783670d87`（与 `dsh-v0.2.2-rc.5` 相同）。`--public-url` / `--trusted-host` / `--host` 的含义还在。`--public-url` 只公布地址，不授予信任。`--trusted-host` 才放行 Host/Origin。`--host` 必须是一个具体的本机地址；`0.0.0.0` 和 `::` 会报错退出。证书和私钥要成对：
+- **反代加域名 TLS。** 按上游 [public-deployments](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.4/docs/user/guide/public-deployments.md)。旗标出处是同一 tag 的 [CLI 参考](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.4/apps/cli/reference/README.md)。`public-deployments.md` 的 blob 在 `dsh-v0.3.0-rc.4` 上仍是 `70e107fe6d58fca2b34130ee668bc93783670d87`（与 `dsh-v0.2.2-rc.5` 相同）。`--public-url` / `--trusted-host` / `--host` 的含义还在。`--public-url` 只公布地址，不授予信任。`--trusted-host` 才放行 Host/Origin。`--host` 必须是一个具体的本机地址；`0.0.0.0` 和 `::` 会报错退出。证书和私钥要成对：
 
 反代终结 TLS 时，监听器可以仍是 HTTP。上游示例是：
 
@@ -520,7 +520,7 @@ dsh web --tls-cert ./server-chain.pem --tls-key ./server-key.pem
 
 装 haibo 的人在这台主机上逐条看。有一条对不上就停，不要继续开试验。
 
-- `dsh --version` 的输出里有 `0.3.0-rc.3`。
+- `dsh --version` 的输出里有 `0.3.0-rc.4`。
 - `node bin/install.mjs status` 里补丁是 `ACTIVE`，插件行没有 `MISSING`，UI bundle 是 `present`。
 - 默认 profile 的 `cordis.patch.yml` 里有 `# >>> dsh-muse (managed — do not edit between markers) >>>`。`superagent` 的补丁里没有 `dsh-muse`。还没建 `superagent` 时，跳过这一半。
 - 重启后的界面以 README「快速开始」为准。本次写文档没有看过一台重启后的界面。
