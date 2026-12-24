@@ -2,7 +2,7 @@
 
 官方 DSH 还没有、因而 **DSH-haibo** 只跟踪、不在本仓库里假装已经实现的能力。产品行为以 [家庭主机](home-host.md) 和 [Super Agent 设计](super-agent.md) 为准。本文不改 CI pin，不改安装器，不把原型并进标记块。
 
-对照版本：haibo 的当前 tip 是 **DSH `0.3.0-rc.4`**，tag [`dsh-v0.3.0-rc.4`](https://github.com/deepseek-ai/deepseek-harness/tree/dsh-v0.3.0-rc.4)（`22a53e17f6b4c38096bfa655da76c46f2f9887b3`，2026-12-17T11:51:53Z 发布）。`npm` 的 `latest` 仍是 `0.3.0-rc.3`，`next` 是 `0.3.0-rc.4`，`alpha` 仍是 `0.3.0-alpha.1`。中间的 `0.2.2-rc.4` 和 `0.2.3-alpha.2` / `alpha.3` / `alpha.4` 不单独钉。下面「rc.5 现状」里写「本次读过」的，仍是 2026-11-03 对着 tag `dsh-v0.2.1-rc.5` 的文件看的，这次对齐没有把整份审计重读一遍。`packages/client/connection/src/browser-auth.ts` 与 `packages/bundle/web-app/src/startup.ts` 在 `dsh-v0.2.1-rc.5`（`b830ec950faba0a46dda564be3e2d854afed94f1`）和 `dsh-v0.2.2-rc.3`（`38a6a5c965aa99ab525161efb7cc5cf1fe62fced`）之间没有 diff；`dsh-v0.2.2-rc.3` 到 `dsh-v0.2.2-rc.5` 的 compare 里这两份也不在变更列表。原型只读参考是 [dsh-superagent-prototype@8c32a9d](https://github.com/deepseek-ai/dsh-superagent-prototype/commit/8c32a9dc5d72c033816c6a8110b37f40cf94fba4)。写「审计未找到」的，来自同日审计。
+对照版本：haibo 的当前 tip 是 **DSH `0.4.0-alpha.1`**，tag [`dsh-v0.4.0-alpha.1`](https://github.com/deepseek-ai/deepseek-harness/tree/dsh-v0.4.0-alpha.1)（`e018ed8b99eca2bef24dcd5299146e4e9ab002c4`，2026-12-23T13:50:08Z 发布）。`npm` 的 `latest` 是 `0.3.0-rc.4`，`next` 是 `0.3.0-rc.5`，`alpha` 是 `0.4.0-alpha.1`。跟的是最新 GitHub 发布 tag，不是 `latest`。`0.3.0-rc.5` 不是这次的跟随目标。中间的 `0.2.2-rc.4` 和 `0.2.3-alpha.2` / `alpha.3` / `alpha.4` 不单独钉。下面「rc.5 现状」里写「本次读过」的，仍是 2026-11-03 对着 tag `dsh-v0.2.1-rc.5` 的文件看的，这次对齐没有把整份审计重读一遍。`packages/client/connection/src/browser-auth.ts` 与 `packages/bundle/web-app/src/startup.ts` 在 `dsh-v0.2.1-rc.5`（`b830ec950faba0a46dda564be3e2d854afed94f1`）和 `dsh-v0.2.2-rc.3`（`38a6a5c965aa99ab525161efb7cc5cf1fe62fced`）之间没有 diff；`dsh-v0.2.2-rc.3` 到 `dsh-v0.2.2-rc.5` 的 compare 里这两份也不在变更列表。原型只读参考是 [dsh-superagent-prototype@8c32a9d](https://github.com/deepseek-ai/dsh-superagent-prototype/commit/8c32a9dc5d72c033816c6a8110b37f40cf94fba4)。写「审计未找到」的，来自同日审计。
 
 2026-11-03 上游 force-push 了 `deepseek-ai/dsh-superagent-prototype` 的 `main`：HEAD 从 `6337fc823ce20251c8de8085948165c81aaa701e` 换成 `8c32a9dc5d72c033816c6a8110b37f40cf94fba4`，两边文件树相同（git tree `3efbb036e5a56183c6bf642e2e1856a1f64e7be3`，236 个条目）。
 
@@ -22,7 +22,7 @@
 `dsh-upstream-watch` 是这里规定的例行核对，不是本仓库里的 workflow 或脚本。本仓库没有这个名字的文件。
 
 - 时间：每周一、每周四。
-- 读 [deepseek-ai/deepseek-harness](https://github.com/deepseek-ai/deepseek-harness) 最新发布说明和 tag。从 `0.2.2` 起，haibo 跟每一个新 harness 发布。CI 的 peer 现在钉在 `0.3.0-rc.4`，见 `.github/workflows/ci.yml` 的 plugin-behavior 作业。刷新这份审计正文时不要顺手改 pin；改 pin 要单独对照接缝。
+- 读 [deepseek-ai/deepseek-harness](https://github.com/deepseek-ai/deepseek-harness) 最新发布说明和 tag。从 `0.2.2` 起，haibo 跟每一个新 harness 发布。CI 的 peer 现在钉在 `0.4.0-alpha.1`，见 `.github/workflows/ci.yml` 的 plugin-behavior 作业。刷新这份审计正文时不要顺手改 pin；改 pin 要单独对照接缝。
 - 在该 tag 上查看下面条目点名的路径。发布说明没提到的，用 tag 上的检索确认，不要用默认分支代替 tag。
 - 原型 pin 看 `dsh-superagent-prototype` 的 `package.json` 里 `@deepseek-ai/cordis` 与 `@deepseek-ai/schemastery`。试验继续只读 `8c32a9d`，直到另一次决定更换提交。
 - 有变化就改对应条目的「rc.5 现状」和文末变更表，并写上新的 tag。没有变化也在变更表留一行「无变化」即可，避免下次不知道上次看到哪。
@@ -162,11 +162,11 @@
 | 项 | 内容 |
 |---|---|
 | id | UB-9 |
-| 项 | 原型把 `@deepseek-ai/cordis` 与 `@deepseek-ai/schemastery` 钉在 `4.0.5-alpha.1` 与 `3.18.5-alpha.1`。haibo CI 跟官方 tip 的依赖：`cordis@4.2.1`、`schemastery@3.20.1` |
+| 项 | 原型把 `@deepseek-ai/cordis` 与 `@deepseek-ai/schemastery` 钉在 `4.0.5-alpha.1` 与 `3.18.5-alpha.1`。haibo CI 跟官方 tip 的依赖：`cordis@4.2.2-alpha.3`、`schemastery@3.20.2-alpha.3` |
 | 为什么要 | 隔离试验要把原型 link 进当前 tip 的 profile。原型的精确 alpha 和官方 `~4.2.0` / `~3.20.0` 对不上，面板可能报插件不兼容 |
-| 上游要提供的 | 原型改为接受 `0.3.0-rc.4` 已发布的那组依赖（cordis `~4.2.1`、schemastery `~3.20.1`），或声明兼容。在那之前不要把原型的 alpha 写进 haibo 标记块 |
-| 现状 | 本次读过原型 `8c32a9d` 的 `package.json`：`@deepseek-ai/cordis` 为 `4.0.5-alpha.1`，`@deepseek-ai/schemastery` 为 `3.18.5-alpha.1`，`engines.dsh` 为 `^0.2.1-alpha.2`（不包含 `0.3.0-rc.4`）。haibo 侧见 [CI tip 与 cordis](home-host.md#ci-tip) 与 `.github/workflows/ci.yml`：`@deepseek-ai/cordis@4.2.1`、`@deepseek-ai/schemastery@3.20.1`，DSH 包为 `0.3.0-rc.4`。这是官方包自己的依赖，不是原型那一对。试验接受破损。这次没有安装原型 |
-| 临时做法 | 破损只留在隔离 `superagent` profile。不把原型的 alpha cordis 塞进 haibo 标记块。CI 装官方 tip 的依赖。当前 tip 是 `0.3.0-rc.4` |
+| 上游要提供的 | 原型改为接受 `0.4.0-alpha.1` 已发布的那组依赖（cordis `~4.2.2-alpha.3`、schemastery `~3.20.2-alpha.3`），或声明兼容。在那之前不要把原型的 alpha 写进 haibo 标记块 |
+| 现状 | 本次读过原型 `8c32a9d` 的 `package.json`：`@deepseek-ai/cordis` 为 `4.0.5-alpha.1`，`@deepseek-ai/schemastery` 为 `3.18.5-alpha.1`，`engines.dsh` 为 `^0.2.1-alpha.2`（不包含 `0.4.0-alpha.1`）。haibo 侧见 [CI tip 与 cordis](home-host.md#ci-tip) 与 `.github/workflows/ci.yml`：`@deepseek-ai/cordis@4.2.2-alpha.3`、`@deepseek-ai/schemastery@3.20.2-alpha.3`，DSH 包为 `0.4.0-alpha.1`。这是官方包自己的依赖，不是原型那一对。试验接受破损。这次没有安装原型 |
+| 临时做法 | 破损只留在隔离 `superagent` profile。不把原型的 alpha cordis 塞进 haibo 标记块。CI 装官方 tip 的依赖。当前 tip 是 `0.4.0-alpha.1` |
 | 怎么跟 | `dsh-upstream-watch` 看 DSH tag 的 peer；另看原型 `package.json`。两边对齐之前保持本条。对齐之后先改本文状态，再另开一次变更决定要不要动 CI |
 | 状态 | `workaround-in-place` |
 | 负责人 | Bruce |
@@ -175,6 +175,7 @@
 
 | 日期 | 对照 | 记录 |
 |---|---|---|
+| 2026-12-24 | DSH tag `dsh-v0.4.0-alpha.1`（`e018ed8b99eca2bef24dcd5299146e4e9ab002c4`，2026-12-23T13:50:08Z） | haibo tip 从 `0.3.0-rc.4` 改到 `0.4.0-alpha.1`。`npm` `latest` 是 `0.3.0-rc.4`，`next` 是 `0.3.0-rc.5`，`alpha` 是 `0.4.0-alpha.1`。跟最新 GitHub 发布，不跟 `0.3.0-rc.5`。cordis `4.2.2-alpha.3` / schemastery `3.20.2-alpha.3` / cosmokit `1.10.2-alpha.3` / zod `4.6.6`。插件 peer 追加 `^0.4.0-alpha.1`（node-semver 7.8.6 默认匹配里 `^0.3.0-alpha.1` 不包含 `0.4.0-alpha.1`），cordis peer 追加 `~4.2.2-alpha.3`。升级指南覆盖 Cordis 键名、事件选项、Agent/SubAgent、workflow 移除、工作区环境等；haibo 插件接缝仍在，不改插件运行时代码。`main` 仍是 `9430b14`，open-artifacts 保持 `0.33.1`。审计正文没有整份重读。没有安装原型，没有跑完整 eval |
 | 2026-12-18 | DSH tag `dsh-v0.3.0-rc.4`（`22a53e17f6b4c38096bfa655da76c46f2f9887b3`，2026-12-17T11:51:53Z） | haibo tip 从 `0.3.0-rc.3` 改到 `0.3.0-rc.4`。`npm` `latest` 仍是 `0.3.0-rc.3`，`next` 是 `0.3.0-rc.4`，`alpha` 仍是 `0.3.0-alpha.1`。cordis `4.2.1` / schemastery `3.20.1` / cosmokit `1.10.1` / zod `4.6.6` 未变。插件 peer 仍是 `^0.3.0-alpha.1`（node-semver 7.8.6 已包含 `0.3.0-rc.4`）。相对 rc.3 是 4 个提交：bash 执行时可以省略 `description`，终端卡片跟着改。没有新的 upgrade-guide。haibo 护栏不要求 bash `description`。`main` 仍是 `69a0ced`，open-artifacts 保持 `0.28.0`。审计正文没有整份重读。没有安装原型，没有跑完整 eval |
 | 2026-12-17 | DSH tag `dsh-v0.3.0-rc.3`（`181d6850adc0aee018af2e4d66def7f42f23e3be`，2026-12-16T08:22:41Z） | haibo tip 从 `0.3.0-rc.2` 改到 `0.3.0-rc.3`。`npm` `latest` 与 `next` 都是 `0.3.0-rc.3`，`alpha` 仍是 `0.3.0-alpha.1`。cordis `4.2.1` / schemastery `3.20.1` / cosmokit `1.10.1` / zod `4.6.6`。`~4.2.1` 不包含 `4.2.0`。插件 peer 仍是 `^0.3.0-alpha.1`（node-semver 7.8.6 已包含 `0.3.0-rc.3`），cordis peer `~4.2.0-alpha.4` 已包含 `4.2.1`。rc.3 的升级指南是聊天工具收窄、computer-use skill 默认提供、CUA 默认开启；haibo 标记块不写这些。`main` 仍是 `69a0ced`，open-artifacts 保持 `0.28.0`。审计正文没有整份重读。没有安装原型，没有跑完整 eval |
 | 2026-12-15 | DSH tag `dsh-v0.3.0-rc.2`（`3c8592f5417a5cb74e52832ac656260f3a3b58ee`，2026-12-14T08:36:36Z） | haibo tip 从 `0.3.0-rc.1` 改到 `0.3.0-rc.2`。`npm` `latest` 与 `next` 都是 `0.3.0-rc.2`，`alpha` 仍是 `0.3.0-alpha.1`。cordis `4.2.0` / schemastery `3.20.0` / cosmokit `1.10.0` / zod `4.6.6` 未变。插件 peer 仍是 `^0.3.0-alpha.1`（node-semver 7.8.6 已包含 `0.3.0-rc.2`）。升级指南新增 CUA bundle 退役和源码 `make clean` 清理；haibo 没有 cua，标记块也不写声明式 `agents:`。同时用合并提交带入 main 的 open-artifacts `0.28.0`，没有改那份同步。审计正文没有整份重读。没有安装原型，没有跑完整 eval |
