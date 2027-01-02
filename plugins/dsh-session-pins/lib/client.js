@@ -113,7 +113,7 @@ window.__ModuleLoader__.load({
 				if (currentCtx) {
 					if (currentCtx.uiWorkspace) return currentCtx.uiWorkspace;
 					if (typeof currentCtx.get === "function") {
-						var ui = currentCtx.get("uiWorkspace", false);
+						var ui = currentCtx.get("uiWorkspace");
 						if (ui) return ui;
 					}
 				}
@@ -425,7 +425,7 @@ window.__ModuleLoader__.load({
 		//#region registration
 		function apply(ctx) {
 			currentCtx = ctx;
-			uiWorkspaceSvc = ctx.uiWorkspace || (ctx.get ? ctx.get("uiWorkspace", false) : null);
+			uiWorkspaceSvc = ctx.uiWorkspace || (ctx.get ? ctx.get("uiWorkspace") : null);
 			ctx.effect(function () {
 				return ctx.locale.register(NS, { zh: zh, en: en });
 			}, "session-pins: dictionaries");
